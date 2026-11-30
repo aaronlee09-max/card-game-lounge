@@ -1,65 +1,40 @@
 <!doctype html>
-<html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Good Lights · MP3 플레이어</title>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-title" content="united">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#FA2D48">
+<title>united</title>
+<link rel="manifest" href="./united.webmanifest">
+<link rel="icon" href="./united.svg">
+<link rel="apple-touch-icon" href="./united.svg">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#faf9fc,#171619);--ink:light-dark(#19171b,#faf7fa);--sub:light-dark(#67636b,#c5c0c8);--line:light-dark(#dedbe0,#474149);--accent:light-dark(#b91247,#ff87aa)}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px -apple-system,BlinkMacSystemFont,Inter,sans-serif}main{max-width:960px;margin:auto;padding:clamp(20px,5vw,55px)}header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding-bottom:20px}h1{font-size:clamp(24px,4vw,36px);letter-spacing:-.055em;margin:0}button{font:inherit;cursor:pointer;color:inherit}#add{background:#bb1746;color:white;border:0;border-radius:24px;padding:12px 18px;font-weight:650}section{display:flex;align-items:center;gap:clamp(22px,5vw,54px);margin:40px 0 24px}#art{width:min(36vw,285px);aspect-ratio:1;flex:none;border-radius:18px;background:radial-gradient(ellipse at 15% 5%,#ffb99c,transparent 58%),radial-gradient(ellipse at 93% 98%,#692399,transparent 61%),#ef3567;box-shadow:0 16px 40px #640a371f;display:grid;place-items:center;overflow:hidden;color:white;font-size:clamp(54px,12vw,125px)}img{width:100%;height:100%;object-fit:cover}h2{font-size:clamp(22px,4vw,38px);letter-spacing:-.04em;overflow-wrap:anywhere;margin:0}p{color:var(--sub)}audio{width:100%}h3{font-size:24px;margin-top:36px}ol{padding:0;list-style:none;border-top:1px solid var(--line)}li button{width:100%;background:transparent;text-align:left;border:0;border-bottom:1px solid var(--line);padding:17px 10px;overflow-wrap:anywhere}button[aria-current=true]{color:var(--accent);font-weight:700}button[aria-current=true]::before{content:'♫  '}button:focus-visible{outline:3px solid var(--accent)}@media(max-width:500px){section{align-items:flex-start;flex-direction:column}#art{align-self:center;width:min(72vw,285px)}}
-</style><main><header><h1>Good Lights</h1><button id="add">＋ 음악 추가</button></header><input id="files" type="file" multiple accept=".mp3,audio/mpeg" hidden><section><div id="art">♫</div><div><h2 id="title">지금 재생</h2><p id="info">파일에서 들을 음악을 선택하세요.</p></div></section><audio id="audio" controls></audio><p role="status" id="status"></p><h3>멜론 TOP 100</h3><iframe title="Spotify 멜론 TOP 100 플레이리스트" src="https://open.spotify.com/embed/playlist/20R8anptqFQTGk4P2X6dRp" width="100%" height="352" style="border:0;border-radius:12px" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe><p><a style="color:var(--accent)" href="https://open.spotify.com/playlist/20R8anptqFQTGk4P2X6dRp">Spotify에서 열기 ↗</a></p><h3>재생 대기열</h3><ol id="queue"></ol></main>
-<script>
-const el=id=>document.getElementById(id);
-const tracks=[];
-let current=-1;
-function syncSize(b,i){return b[i]*2097152+b[i+1]*16384+b[i+2]*128+b[i+3]}
-async function metadata(file){
- const result={};
- const header=new Uint8Array(await file.slice(0,10).arrayBuffer());
- if(String.fromCharCode(...header.slice(0,3))!=='ID3'||![3,4].includes(header[3])||(header[5]&192))return result;
- const data=new Uint8Array(await file.slice(10,10+Math.min(syncSize(header,6),16000000)).arrayBuffer());
- const view=new DataView(data.buffer);
- for(let i=0;i+10<=data.length;){
-  const id=String.fromCharCode(...data.slice(i,i+4));
-  const size=header[3]===4?syncSize(data,i+4):view.getUint32(i+4);
-  const start=i+10;i=start+size;
-  if(!size||i>data.length)break;
-  if(data[start-1])continue;
-  const b=data.subarray(start,i);
-  if(['TIT2','TALB','TPE1'].includes(id)){
-   const encoding=['windows-1252',b[1]===254?'utf-16be':'utf-16le','utf-16be','utf-8'][b[0]];
-   if(encoding)result[id]=new TextDecoder(encoding).decode(b.subarray(1)).split('\0')[0];
-  }
-  if(id==='APIC'&&!result.cover){
-   const end=b.indexOf(0,1);if(end<0)continue;
-   const mime=new TextDecoder().decode(b.subarray(1,end));if(!/^image\/(jpeg|png|webp)$/i.test(mime))continue;
-   const step=[1,2].includes(b[0])?2:1;
-   let p=end+2;while(p+step<=b.length&&(b[p]||step===2&&b[p+1]))p+=step;
-   if(p+step<b.length)result.cover=URL.createObjectURL(new Blob([b.subarray(p+step)],{type:mime}));
-  }
- }
- return result;
-}
-function paint(){
- const t=tracks[current];if(!t)return;
- el('title').textContent=t.TIT2||t.file.name.replace(/\.mp3$/i,'');
- el('info').textContent=[t.TPE1,t.TALB].filter(Boolean).join(' · ')||'앨범 정보 없음';
- el('art').textContent='♫';
- if(t.cover){const img=new Image();img.alt='앨범 표지';img.src=t.cover;el('art').replaceChildren(img)}
- tracks.forEach((track,i)=>{track.button.textContent=track.TIT2||track.file.name;track.button.setAttribute('aria-current',String(current===i))});
-}
-function select(i){
- current=i;paint();el('status').textContent='';el('audio').src=tracks[i].url;
- el('audio').play().catch(e=>{if(current===i&&e.name!=='AbortError')el('status').textContent='재생 버튼을 눌러 주세요.'});
-}
-el('add').onclick=()=>el('files').click();
-el('files').onchange=async event=>{
- const added=Array.from(event.target.files);event.target.value='';
- for(const file of added){
-  const i=tracks.length,button=document.createElement('button'),item=document.createElement('li');
-  tracks.push({file,button,url:URL.createObjectURL(file)});item.append(button);el('queue').append(item);
-  button.onclick=()=>select(i);button.textContent=file.name;
-  if(current<0)select(i);
-  try{Object.assign(tracks[i],await metadata(file))}catch{}
-  paint();
- }
-};
-el('audio').onended=()=>{if(current+1<tracks.length)select(current+1)};
-el('audio').onerror=()=>el('status').textContent='이 파일을 재생할 수 없습니다.';
-</script></html>
+@property --cover{syntax:"<color>";inherits:false;initial-value:#793a58}
+:root{color-scheme:light dark;--bg:#fff;--panel:#f4f4f6;--ink:#17171a;--sub:#65656f;--line:#dedee4;--accent:#b51432;--pink:#fa2d48;font:16px -apple-system,BlinkMacSystemFont,system-ui,sans-serif}
+@media(prefers-color-scheme:dark){:root{--bg:#09090a;--panel:#1c1c20;--ink:#fafafa;--sub:#a5a5af;--line:#36363b;--accent:#ff7186}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink)}button,input,select{font:inherit;color:inherit}button{cursor:pointer;min-height:44px;border:0;background:none;border-radius:10px;padding:6px 10px}button:disabled{opacity:.45;cursor:default}button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--pink);outline-offset:2px}[hidden]{display:none!important}a,.active,[aria-pressed=true]{color:var(--accent)}svg{width:22px;height:22px;vertical-align:middle}.icon{width:44px;flex:none;padding:0}.shell{height:100dvh;display:grid;grid-template:'nav main side' minmax(0,1fr) 'nav mini side' auto / 210px minmax(0,1fr) auto}nav{grid-area:nav;background:var(--panel);padding:24px 12px;display:flex;flex-direction:column;gap:4px}nav button{text-align:left}nav .active{background:var(--bg);font-weight:700}main{grid-area:main;overflow:auto;padding:clamp(16px,4vw,55px);padding-top:max(20px,env(safe-area-inset-top));scrollbar-width:thin}header,.row,.tools,.labels{display:flex;align-items:center;gap:8px}header{justify-content:space-between;margin-bottom:30px}header strong{font-size:27px;letter-spacing:-.07em}.primary{background:var(--accent);color:var(--bg);font-weight:700}.soft{background:var(--panel);color:var(--accent);font-weight:650}h1,h2,h3,p{overflow-wrap:anywhere}h1{font-size:clamp(32px,5vw,54px);letter-spacing:-.055em;margin:0 0 18px}h2{font-size:24px;letter-spacing:-.035em;margin:30px 0 14px}h3{margin:12px 0 6px}.muted,small{color:var(--sub)}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(135px,45%),1fr));gap:18px}.tile{text-align:left;padding:0;align-self:start;min-width:0;overflow-wrap:anywhere}.tile strong,.tile small{display:block;margin:6px 0}.art{aspect-ratio:1;display:grid;place-items:center;overflow:hidden;border-radius:14px;color:white;background:radial-gradient(ellipse at 12% 8%,#ff927d,transparent 65%),radial-gradient(ellipse at 100% 100%,#3d266c,transparent 78%),#a8113d;font-weight:800;letter-spacing:-.07em;font-size:clamp(18px,5vw,42px)}.art img{width:100%;height:100%;object-fit:cover}.chart{background:linear-gradient(145deg,#9bfd87,#205b45);color:#10271d;font-size:clamp(18px,3vw,34px);text-align:center}.hero{display:flex;align-items:center;gap:24px;margin-bottom:22px}.hero .art{width:min(37%,240px);flex:none}.row{min-height:56px;border-bottom:1px solid var(--line)}.row .art,.mini .art{width:42px;flex:none;border-radius:7px;font-size:10px}.track{flex:1;text-align:left;min-width:0;padding:7px 3px}.track strong,.track small{display:block;overflow-wrap:anywhere}.time{font-variant-numeric:tabular-nums;font-size:13px}.mini{grid-area:mini;background:var(--panel);padding:5px 12px max(5px,env(safe-area-inset-bottom));border-top:1px solid var(--line)}.mini .track strong,.mini .track small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.side{grid-area:side;width:320px;overflow:auto;padding:16px;background:var(--panel);border-left:1px solid var(--line)}.tools{flex-wrap:wrap}.labels{justify-content:space-between}input[type=range]{width:100%;accent-color:var(--pink);min-height:34px}.search{width:100%;padding:13px;border-radius:12px;border:1px solid var(--line);background:var(--panel);margin-bottom:15px}.notice{font-size:13px;color:var(--sub);margin:12px 0}.empty{background:var(--panel);padding:18px;border-radius:14px}.handle{display:block;margin:auto;color:inherit}.handle::before{content:'';display:block;width:35px;height:5px;border-radius:10px;background:currentColor;opacity:.55}.now{width:100%;max-width:none;height:100dvh;max-height:none;margin:0;border:0;padding:max(12px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));color:white;background:#231728;overflow:auto}.desktop-nav{display:grid;margin-top:24px;overflow:auto}.desktop-nav button{overflow-wrap:anywhere}.wash{transition:--cover .45s ease;position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 30% 10%,var(--cover,#793a58),transparent 80%);opacity:.85}.now-content{position:relative;max-width:540px;margin:auto}.now .art{min-width:0;width:min(78vw,51dvh,400px);margin:8px auto 18px;box-shadow:0 16px 45px #0005}.now.lyric-mode .art{width:64px;margin:2px auto 6px;font-size:15px}.now small,.now .muted{color:#e8e0ea}.now [aria-pressed=true]{color:#ff8396}.now .row{border-color:#ffffff36}.transport{display:flex;align-items:center;justify-content:space-around;margin:4px 0}.transport .big{width:63px;height:63px;background:#ffffff20;border-radius:50%}.transport .big svg{width:32px;height:32px}.now .tools{justify-content:center}.lyrics{height:min(43dvh,420px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:4px 2px}.side[data-mode=lyrics]{background:radial-gradient(ellipse at top left,var(--side-cover,#793a58),#231728 85%);color:#fff}.side[data-mode=lyrics] small,.side[data-mode=lyrics] [aria-pressed=true]{color:#ffc0ca}.side .lyrics{height:calc(100dvh - 160px)}.line{display:block;text-align:left;width:100%;padding:11px 7px;font-size:clamp(19px,4vw,29px);font-weight:710;line-height:1.35;overflow-wrap:anywhere;opacity:.65}.line.current{opacity:1;font-size:clamp(22px,5vw,34px)}.line small{display:block;font-size:.6em}.word{opacity:.64}.word.sung{opacity:1}.plain{white-space:pre-wrap;overflow-wrap:anywhere}.rail{padding:4px 0}.drag{touch-action:none;cursor:grab}.queueRow .icon{width:36px}iframe{width:100%;height:440px;border:0;border-radius:14px}dialog.menu{max-width:min(92vw,420px);border:1px solid var(--line);border-radius:18px;background:var(--bg);color:var(--ink);padding:16px}dialog.menu::backdrop{background:#0007}.menu button,.menu a,.menu select{display:block;text-align:left;width:100%;padding:10px}.menu h3{margin:0 0 10px}.menu input{width:100%}
+@media(max-width:1000px){.shell{grid-template-columns:175px minmax(0,1fr) auto}.side{position:fixed;right:0;top:0;bottom:0;z-index:2;width:min(100%,360px);box-shadow:-20px 0 65px #0004}}
+@media(max-width:670px){.shell{grid-template:'main' minmax(0,1fr) 'mini' auto 'nav' auto / minmax(0,1fr)}nav{padding:3px 5px max(4px,env(safe-area-inset-bottom));flex-direction:row;justify-content:space-around;border-top:1px solid var(--line)}.desktop-nav{display:none}nav button{text-align:center;flex:1;font-size:12px;display:grid;justify-items:center}.mini{padding-bottom:5px}header{margin-bottom:19px}.hero{gap:12px}.hero h1{font-size:25px}.hero .tools{gap:4px}.hide-mobile{display:none}.grid{gap:14px}}
+</style>
+</head>
+<body>
+<div class="shell">
+<nav aria-label="탐색" id="nav"></nav>
+<main><header><strong>united</strong><div class="tools"><button class="soft" id="openFiles">＋ 파일 열기</button><button id="sideButton" class="icon" aria-label="다음에 재생"></button></div></header><input id="files" type="file" accept=".mp3,.lrc,.txt,audio/mpeg,text/plain" multiple hidden><div id="view"></div><p id="status" class="notice" role="status"></p></main>
+<div class="mini row" id="mini" hidden></div>
+<aside class="side" id="side" aria-label="재생 패널" hidden></aside>
+</div>
+<dialog id="now" class="now" aria-label="지금 재생 중"><div class="wash" id="wash"></div><div class="now-content">
+<button id="collapse" class="handle" aria-label="지금 재생 중 접기"></button>
+<div id="nowArt"></div><div id="nowTrack" class="row"></div>
+<div id="nowPanel" hidden></div>
+<input id="seek" type="range" min="0" max="0" value="0" step="0.05" aria-label="재생 위치">
+<div class="labels time"><span id="position">0:00</span><span id="remaining">−0:00</span></div>
+<div class="transport" id="transport"></div><div class="tools" id="nowTools"></div>
+</div></dialog>
+<dialog id="menu" class="menu"></dialog>
+<audio id="audio" preload="metadata"></audio>
+<script src="./united.js" defer></script>
+</body></html>
