@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Good Lights · MP3 플레이어</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#121718;color:#f2f5ef;font:16px Inter,-apple-system,sans-serif}main{max-width:680px;margin:5vh auto;padding:24px}header,section{display:flex;align-items:center;gap:20px}header{justify-content:space-between;border-bottom:1px solid #465150;padding-bottom:22px}h1{font-size:24px;letter-spacing:-1px}button{font:inherit;color:inherit;background:#293334;border:0;border-radius:12px;padding:12px 16px;cursor:pointer}#add{background:#bef8be;color:#17301b}section{margin:32px 0}#art{width:clamp(90px,28vw,170px);aspect-ratio:1;flex:none;border-radius:16px;background:repeating-radial-gradient(circle,#344542 0 3px,#26302e 4px 6px);display:grid;place-items:center;overflow:hidden;color:#baf1be;font-size:42px}img{width:100%;height:100%;object-fit:cover}h2{overflow-wrap:anywhere}p{color:#c4d0c8}audio{width:100%}ol{padding:0;list-style:none}li button{width:100%;text-align:left;margin:3px 0;overflow-wrap:anywhere}button[aria-current=true]{box-shadow:inset 4px 0 #baf1be;background:#35473c}
+</style><main><header><h1>Good Lights</h1><button id="add">＋ 음악 추가</button></header><input id="files" type="file" multiple accept=".mp3,audio/mpeg" hidden><section><div id="art">♫</div><div><h2 id="title">MP3 플레이어</h2><p id="info">파일에서 들을 음악을 선택하세요.</p></div></section><audio id="audio" controls></audio><p role="status" id="status"></p><h3>재생목록</h3><ol id="queue"></ol></main>
+<script>
+const el=id=>document.getElementById(id);
+const tracks=[];
+let current=-1;
+function syncSize(b,i){return b[i]*2097152+b[i+1]*16384+b[i+2]*128+b[i+3]}
+async function metadata(file){
+ const result={};
+ const header=new Uint8Array(await file.slice(0,10).arrayBuffer());
+ if(String.fromCharCode(...header.slice(0,3))!=='ID3'||![3,4].includes(header[3])||(header[5]&192))return result;
+ const data=new Uint8Array(await file.slice(10,10+Math.min(syncSize(header,6),16000000)).arrayBuffer());
+ const view=new DataView(data.buffer);
+ for(let i=0;i+10<=data.length;){
+  const id=String.fromCharCode(...data.slice(i,i+4));
+  const size=header[3]===4?syncSize(data,i+4):view.getUint32(i+4);
+  const start=i+10;i=start+size;
+  if(!size||i>data.length)break;
+  if(data[start-1])continue;
+  const b=data.subarray(start,i);
+  if(['TIT2','TALB','TPE1'].includes(id)){
+   const encoding=['windows-1252',b[1]===254?'utf-16be':'utf-16le','utf-16be','utf-8'][b[0]];
+   if(encoding)result[id]=new TextDecoder(encoding).decode(b.subarray(1)).split('\0')[0];
+  }
+  if(id==='APIC'&&!result.cover){
+   const end=b.indexOf(0,1);if(end<0)continue;
+   const mime=new TextDecoder().decode(b.subarray(1,end));if(!/^image\/(jpeg|png|webp)$/i.test(mime))continue;
+   const step=[1,2].includes(b[0])?2:1;
+   let p=end+2;while(p+step<=b.length&&(b[p]||step===2&&b[p+1]))p+=step;
+   if(p+step<b.length)result.cover=URL.createObjectURL(new Blob([b.subarray(p+step)],{type:mime}));
+  }
+ }
+ return result;
+}
+function paint(){
+ const t=tracks[current];if(!t)return;
+ el('title').textContent=t.TIT2||t.file.name.replace(/\.mp3$/i,'');
+ el('info').textContent=[t.TPE1,t.TALB].filter(Boolean).join(' · ')||'앨범 정보 없음';
+ el('art').textContent='♫';
+ if(t.cover){const img=new Image();img.alt='앨범 표지';img.src=t.cover;el('art').replaceChildren(img)}
+ tracks.forEach((track,i)=>{track.button.textContent=track.TIT2||track.file.name;track.button.setAttribute('aria-current',String(current===i))});
+}
+function select(i){
+ current=i;paint();el('status').textContent='';el('audio').src=tracks[i].url;
+ el('audio').play().catch(e=>{if(current===i&&e.name!=='AbortError')el('status').textContent='재생 버튼을 눌러 주세요.'});
+}
+el('add').onclick=()=>el('files').click();
+el('files').onchange=async event=>{
+ const added=Array.from(event.target.files);event.target.value='';
+ for(const file of added){
+  const i=tracks.length,button=document.createElement('button'),item=document.createElement('li');
+  tracks.push({file,button,url:URL.createObjectURL(file)});item.append(button);el('queue').append(item);
+  button.onclick=()=>select(i);button.textContent=file.name;
+  if(current<0)select(i);
+  try{Object.assign(tracks[i],await metadata(file))}catch{}
+  paint();
+ }
+};
+el('audio').onended=()=>{if(current+1<tracks.length)select(current+1)};
+el('audio').onerror=()=>el('status').textContent='이 파일을 재생할 수 없습니다.';
+</script></html>
