@@ -1,3 +1,4 @@
+import {mountPuzzle, puzzleRules} from './puzzles.js';
 import {craftScene, driveScene} from './scenes.js';
 import {cargo, craftStep, driveStep, railway} from './simulation.js';
 
@@ -8,10 +9,11 @@ const hud = document.querySelector('#hud');
 const result = document.querySelector('#result');
 const stage = canvas.closest('section');
 const fullscreen = document.querySelector('#fullscreen');
+const puzzleField = document.querySelector('#puzzle-field');
 function setExpanded(expanded) {
   stage.classList.toggle('expanded', expanded);
   document.body.classList.toggle('arcade-expanded', expanded);
-  fullscreen.textContent = expanded || document.fullscreenElement === stage ? 'Exit full screen' : 'Full screen';
+  fullscreen.textContent = expanded || document.fullscreenElement === stage ? '전체 화면 닫기' : '전체 화면';
 }
 fullscreen.hidden = false;
 fullscreen.addEventListener('click', async () => {
@@ -27,7 +29,7 @@ fullscreen.addEventListener('click', async () => {
     } catch {
       setExpanded(true);
     }
-    canvas.focus();
+    (canvas.hidden ? puzzleField : canvas).focus();
   }
 });
 document.addEventListener('fullscreenchange', () => {
@@ -63,52 +65,53 @@ function label(text, x, y) {
   ctx.fillText(text, x, y);
 }
 function finish(message) {
-  result.textContent = message + ' Press Restart to play again.';
+  result.textContent = message + ' 다시 하려면 재시작을 누르세요.';
 }
 const rules = {
+  ...puzzleRules,
   rail: {
-    title: 'Regional Rail',
-    instructions: 'Drive through changing speed limits and stop within 17 metres of each platform marker. Hold still for two seconds so passengers can board.',
+    title: '지역 열차 운전',
+    instructions: '구간별 제한속도를 지키며 각 승강장 표지 17m 이내에 정차하세요. 승객이 탈 수 있도록 2초간 멈추세요.',
   },
   cargo: {
-    title: 'Cargo Balance',
-    instructions: 'Use Left and Right to select a bay. Space loads the next container or selects an occupied bay to swap. Up inspects. Keep cold and fragile cargo in designated bays and balance the load moment.',
+    title: '화물 균형',
+    instructions: '좌우 방향키로 적재 칸을 고르고, 스페이스바로 화물을 싣거나 교환하세요. 위쪽 방향키로 검사하세요. 냉장·파손주의 화물은 지정 칸에 두고 하중을 맞추세요.',
   },
   rally: {
-    title: 'Forest Rally',
-    instructions: 'Follow the dashed road through the numbered checkpoints. Use the handbrake in tight corners. Leaving the course costs grip and speed. Finish before time runs out.',
+    title: '숲길 랠리',
+    instructions: '표시된 길을 따라 체크포인트를 순서대로 통과하세요. 급커브에서는 핸드브레이크를 사용하세요. 코스를 벗어나면 접지력과 속도가 떨어집니다.',
     track: [[115, 400], [295, 405], [450, 285], [650, 325], [790, 175], [815, 76]],
     grip: 7, seconds: 35,
   },
   ice: {
-    title: 'Ice Circuit',
-    instructions: 'Brake early and steer gently on the ice. Complete the checkpoint loop before time runs out.',
+    title: '빙판 서킷',
+    instructions: '빙판에서는 일찍 제동하고 부드럽게 조향하세요. 제한 시간 안에 체크포인트를 모두 통과하세요.',
     track: [[185, 380], [380, 397], [660, 365], [755, 205], [590, 105], [315, 115], [185, 225], [185, 380]],
     grip: 1.45, seconds: 40,
   },
   parking: {
-    title: 'Parking Garage',
-    instructions: 'Drive around the parked cars. Stop fully inside the green bay with your car pointing up or down.',
+    title: '주차 연습',
+    instructions: '주차된 차를 피해서 초록색 주차 구역에 들어가세요. 차를 위나 아래 방향으로 똑바로 세우고 완전히 멈추세요.',
   },
   harbor: {
-    title: 'Harbor Pilot',
-    instructions: 'Dock the launch in the green berth with low speed and your bow pointing right. Apply reverse thrust to slow down and account for the current.',
+    title: '항구 접안',
+    instructions: '조류를 고려해 초록색 선석에 천천히 접안하세요. 역추력으로 감속하고 뱃머리를 오른쪽으로 향하게 하세요.',
   },
   landing: {
-    title: 'Lunar Landing',
-    instructions: 'Counter gravity with the main engine. Touch down upright and gently on the green pad before you run out of fuel.',
+    title: '달 착륙',
+    instructions: '엔진 추력으로 중력을 이겨내세요. 연료가 떨어지기 전에 착륙대에 똑바로, 천천히 내려앉으세요.',
   },
   basketball: {
-    title: 'Wind Court',
-    instructions: 'Adjust the launch angle, then hold and release Shoot to set power. Account for wind and score as many baskets as you can in ten shots.',
+    title: '바람 농구',
+    instructions: '슛 각도를 맞추고 버튼을 눌렀다 떼어 힘을 조절하세요. 바람을 고려해 열 번의 기회 동안 최대한 많이 득점하세요.',
   },
   skeeball: {
-    title: 'Ramp Roll',
-    instructions: 'Angle your ball left or right. Hold and release Roll to set power. Land in the scoring rings for your best total over nine balls.',
+    title: '경사로 볼 굴리기',
+    instructions: '공의 방향을 맞추고 굴리기 버튼을 눌렀다 떼어 힘을 조절하세요. 공 아홉 개를 점수 구역에 넣으세요.',
   },
   billiards: {
-    title: 'Precision Pool',
-    instructions: 'Choose an angle, then hold and release Strike. Sink all three gold balls with the white cue ball in eight shots. Scratches return the cue ball to the table.',
+    title: '정밀 당구',
+    instructions: '각도를 맞추고 치기 버튼을 눌렀다 떼세요. 여덟 번 안에 흰 공으로 금색 공 세 개를 모두 넣으세요. 흰 공이 빠지면 처음 위치로 돌아옵니다.',
   },
 };
 
@@ -129,8 +132,8 @@ function driving(id) {
     });
   }
   return {
-    controls: [['ArrowLeft', 'Steer left'], ['ArrowUp', 'Accelerate'], ['ArrowDown', parking ? 'Reverse / brake' : 'Brake'], ['ArrowRight', 'Steer right'],
-      ...(parking ? [] : [['Space', 'Handbrake']])],
+    controls: [['ArrowLeft', '왼쪽 조향'], ['ArrowUp', '가속'], ['ArrowDown', parking ? '후진·제동' : '제동'], ['ArrowRight', '오른쪽 조향'],
+      ...(parking ? [] : [['Space', '핸드브레이크']])],
     tick(dt) {
       const throttle = Number(held.has('ArrowUp'));
       const brake = Number(held.has('ArrowDown'));
@@ -154,18 +157,18 @@ function driving(id) {
         if (parking) {
           ended = Math.abs(car.x - bay.x) < 17 && Math.abs(car.y - bay.y) < 36 &&
             Math.abs(Math.sin(car.heading)) > .94 && Math.hypot(car.vx, car.vy) < 8;
-          if (ended) finish('Parked with ' + collisions + ' bumps.');
+          if (ended) finish('주차 완료 · 충돌 ' + collisions + '회');
         } else {
           remaining -= dt;
           if (distance(car, points[next]) < 41) next++;
           ended = next === points.length || remaining <= 0;
-          if (ended) finish(next === points.length ? 'Finished in ' + (rule.seconds - remaining).toFixed(1) + ' s.' : 'Time ran out.');
+          if (ended) finish(next === points.length ? '완주 · ' + (rule.seconds - remaining).toFixed(1) + '초' : '제한 시간이 지났습니다.');
         }
       }
       driveScene(ctx, id, car, points, obstacles, bay, next, brake > 0 || handbrake);
       const speed = Math.round(Math.hypot(car.vx, car.vy) * .55);
-      hud.textContent = speed + ' km/h · ' + (parking ? collisions + ' bumps' :
-        Math.max(0, remaining).toFixed(1) + ' s · ' + (next - 1) + '/' + (points.length - 1) + ' checkpoints · Gear ' + car.gear + ' · Slip ' + car.slip + '%');
+      hud.textContent = speed + ' km/h · ' + (parking ? collisions + '회 충돌' :
+        Math.max(0, remaining).toFixed(1) + '초 · ' + (next - 1) + '/' + (points.length - 1) + ' 체크포인트 · 기어 ' + car.gear + ' · 미끄러짐 ' + car.slip + '%');
     },
   };
 }
@@ -177,7 +180,7 @@ function navigation(id) {
   Object.assign(craft, {fuel: 100, spin: 0, power: 0});
   let ended = false, started = false;
   return {
-    controls: [['ArrowLeft', 'Rotate left'], ['ArrowUp', 'Thrust'], ['ArrowRight', 'Rotate right'], ...(landing ? [] : [['ArrowDown', 'Reverse thrust']])],
+    controls: [['ArrowLeft', '왼쪽 회전'], ['ArrowUp', '추력'], ['ArrowRight', '오른쪽 회전'], ...(landing ? [] : [['ArrowDown', '역추력']])],
     tick(dt) {
       const steer = Number(held.has('ArrowRight')) - Number(held.has('ArrowLeft'));
       const thrust = Number(held.has('ArrowUp')) - Number(!landing && held.has('ArrowDown'));
@@ -187,19 +190,19 @@ function navigation(id) {
         const slow = landing ? Math.abs(craft.vx) < 30 && Math.abs(craft.vy) < 45 : Math.hypot(craft.vx, craft.vy) < 32;
         if (landing && craft.y >= pad.y - 18) {
           ended = true;
-          finish(Math.abs(craft.x - pad.x) < 58 && slow && Math.cos(craft.angle) > .94 ? 'Successful touchdown.' : 'Hard landing.');
+          finish(Math.abs(craft.x - pad.x) < 58 && slow && Math.cos(craft.angle) > .94 ? '착륙 성공!' : '착륙 충격이 너무 크거나 착륙대를 벗어났습니다.');
         } else if (!landing && Math.abs(craft.x - pad.x) < 42 && Math.abs(craft.y - pad.y) < 16 && slow && Math.cos(craft.angle) > .94) {
           ended = true;
-          finish('Docked successfully.');
+          finish('접안 성공!');
         } else if (craft.x < 20 || craft.x > width - 20 || craft.y < 15 || craft.y > height - 20 ||
           (!landing && (craft.x > 674 && craft.y < 117 || craft.x > 674 && craft.y > 226 && craft.y < 275))) {
           ended = true;
-          finish('The craft hit an obstacle or left the course.');
+          finish('장애물에 부딪혔거나 코스를 벗어났습니다.');
         }
       }
       craftScene(ctx, craft, pad, landing, !ended && Math.abs(craft.power) > .08 ? craft.power : 0);
-      hud.textContent = 'Fuel ' + Math.ceil(craft.fuel) + '% · Speed ' + Math.round(Math.hypot(craft.vx, craft.vy)) +
-        (landing ? ' · Altitude ' + Math.max(0, Math.round(pad.y - 18 - craft.y)) : '');
+      hud.textContent = '연료 ' + Math.ceil(craft.fuel) + '% · Speed ' + Math.round(Math.hypot(craft.vx, craft.vy)) +
+        (landing ? ' · 고도 ' + Math.max(0, Math.round(pad.y - 18 - craft.y)) : '');
     },
   };
 }
@@ -222,8 +225,8 @@ function shooting(id) {
     rolling = false;
     ended = shot === limit || pool && score === targets.length;
     if (!pool || ball.out) Object.assign(ball, origin, {vx: 0, vy: 0, out: false});
-    if (ended && pool) finish(score === targets.length ? 'Table cleared in ' + shot + ' shots.' : score + ' of 3 balls pocketed.');
-    if (ended && !pool) finish('Final score ' + score + '.');
+    if (ended && pool) finish(score === targets.length ? '테이블 정리 완료 · ' + shot + '타' : score + ' / 3개 넣음');
+    if (ended && !pool) finish('최종 점수 ' + score + '.');
   }
   function updatePool(dt) {
     for (const p of balls.filter(p => !p.out)) {
@@ -288,7 +291,7 @@ function shooting(id) {
     }
   }
   return {
-    controls: [['ArrowLeft', 'Aim left'], ['Space', pool ? 'Strike' : hoops ? 'Shoot' : 'Roll'], ['ArrowRight', 'Aim right']],
+    controls: [['ArrowLeft', '왼쪽 조준'], ['Space', pool ? '치기' : hoops ? '슛' : '굴리기'], ['ArrowRight', '오른쪽 조준']],
     tick(dt) {
       if (!rolling && !ended) {
         aims += (Number(held.has('ArrowRight')) - Number(held.has('ArrowLeft'))) * dt * 1.35;
@@ -355,9 +358,9 @@ function shooting(id) {
         circle('#fff7d8', p.x - 3, p.y - 4, 3);
       }
       const windReading = rolling ? shotWind : wind();
-      const breeze = windReading >= 0 ? 'right ' : 'left ';
-      hud.textContent = 'Shots ' + shot + '/' + limit + ' · Score ' + score +
-        (hoops ? ' · Wind ' + breeze + Math.round(Math.abs(windReading)) : '');
+      const breeze = windReading >= 0 ? '오른쪽 ' : '왼쪽 ';
+      hud.textContent = '시도 ' + shot + '/' + limit + ' · 점수 ' + score +
+        (hoops ? ' · 바람 ' + breeze + Math.round(Math.abs(windReading)) : '');
     },
   };
 }
@@ -374,13 +377,17 @@ function select() {
     if (link.hash === '#' + id) link.setAttribute('aria-current', 'true');
     else link.removeAttribute('aria-current');
   }
-  game = id === 'rail' ? railway(ctx, held, hud, finish) : id === 'cargo' ? cargo(ctx, pressed, hud, finish) :
+  const isPuzzle = Object.hasOwn(puzzleRules, id);
+  canvas.hidden = isPuzzle;
+  puzzleField.hidden = !isPuzzle;
+  if (!isPuzzle) puzzleField.replaceChildren();
+  game = isPuzzle ? mountPuzzle(id, puzzleField, hud) : id === 'rail' ? railway(ctx, held, hud, finish) : id === 'cargo' ? cargo(ctx, pressed, hud, finish) :
     ['rally', 'ice', 'parking'].includes(id) ? driving(id) :
     ['harbor', 'landing'].includes(id) ? navigation(id) : shooting(id);
   document.querySelector('#controls').replaceChildren(...game.controls.map(([code, name]) => {
     const button = document.createElement('button');
     button.type = 'button';
-    const shortcut = code.replace('Arrow', '');
+    const shortcut = {ArrowLeft:'←',ArrowRight:'→',ArrowUp:'↑',ArrowDown:'↓',Space:'스페이스바'}[code];
     button.textContent = name + ' (' + shortcut + ')';
     button.addEventListener('keydown', event => {
       if (!['Enter', 'Space'].includes(event.code)) return;
@@ -410,11 +417,12 @@ for (const [id, rule] of Object.entries(rules)) {
 }
 function selectAndFocus() {
   select();
-  canvas.focus({preventScroll: true});
+  (canvas.hidden ? puzzleField : canvas).focus({preventScroll: true});
 }
 addEventListener('hashchange', selectAndFocus);
 document.querySelector('#reset').addEventListener('click', selectAndFocus);
 addEventListener('keydown', event => {
+  if (game.key?.(event.key)) { event.preventDefault(); return; }
   if (!game.controls.some(([code]) => code === event.code) ||
       (event.code === 'Space' && event.target.closest('button, a'))) return;
   event.preventDefault();

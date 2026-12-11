@@ -178,5 +178,5 @@ export function craftScene(ctx, craft, pad, landing, thrust) {
     if (thrust) box(x-(thrust>0?26:-26),2,z,16,1,7,['#8fb8ba'],angle,0,pivot);
   }
   view.flush();
-  view.marker(pad.x,10,landing ? 426 : pad.y,landing ? 'PAD' : 'DOCK');
+  view.marker(pad.x,10,landing ? 426 : pad.y,landing ? '착륙' : '접안');
 }

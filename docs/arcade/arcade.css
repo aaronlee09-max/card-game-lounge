@@ -39,3 +39,21 @@ section:fullscreen canvas, section.expanded canvas {
   object-fit: contain;
 }
 section:fullscreen #controls, section.expanded #controls { flex: 0 0 auto }
+
+[hidden] { display: none !important }
+#puzzle-field { overflow: auto; min-height: 0 }
+.puzzle-board { display: grid; grid-template-columns: repeat(var(--columns), minmax(0, 1fr)); gap: clamp(2px, .5vw, 6px); width: min(100%, 36rem); margin-inline: auto }
+.puzzle-board button { min-width: 0; aspect-ratio: 1; padding: 0; min-height: 0; font-size: clamp(.75rem, 3vw, 1.25rem); white-space: pre-line }
+.puzzle-board button:disabled { cursor: default }
+.puzzle-board .open { background: #344b4e }
+.puzzle-board .empty { background: transparent; border-color: transparent }
+.puzzle-board .fixed { color: #a5bfbe; background: #15252b }
+.puzzle-board .selected, .puzzle-board .lit { color: #152823; background: #a0efd7 }
+.puzzle-board .danger { color: #ff9d8b }
+.puzzle-board .tile { background: #365269 }
+.puzzle-board .block-right { border-right: 3px solid #afcccb }
+.puzzle-board .block-bottom { border-bottom: 3px solid #afcccb }
+.puzzle-board .blue { color: #80bfff }
+.puzzle-board .yellow { color: #ffda8b }
+.puzzle-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .375rem; margin-block: .5rem }
+.puzzle-actions:empty, #controls:empty { display: none }

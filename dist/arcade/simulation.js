@@ -52,7 +52,7 @@ export function railway(ctx, held, hud, finish) {
     ctx.fillRect(x,y,w,h);
   }
   return {
-    controls: [['ArrowUp','Power'],['ArrowDown','Brake']],
+    controls: [['ArrowUp','가속'],['ArrowDown','제동']],
     tick(dt) {
       const limit = position < 390 ? 22 : position < 810 ? 13 : position < 1260 ? 27 : position < 1600 ? 15 : 21;
       const braking = held.has('ArrowDown');
@@ -72,11 +72,11 @@ export function railway(ctx, held, hud, finish) {
           dwell = 0;
           if (station === stations.length) {
             ended = true;
-            finish('All three stops completed with ' + violations + ' overspeed events.');
+            finish('세 역 정차 완료 · 과속 ' + violations + '회');
           }
         } else if (position > target + 18) {
           ended = true;
-          finish('Station overshot. Brake sooner.');
+          finish('승강장을 지나쳤습니다. 더 일찍 제동하세요.');
         }
       }
       rect('#1a2b33',0,0,900,520);
@@ -99,10 +99,10 @@ export function railway(ctx, held, hud, finish) {
       ctx.font = 'bold 28px system-ui';
       ctx.fillText(Math.round(speed*3.6) + ' km/h',50,99);
       ctx.fillStyle = wasOver ? '#ff8e7d' : '#a7e8d4';
-      ctx.fillText('Limit ' + Math.round(limit*3.6),230,99);
-      hud.textContent = (ended && station === 3 ? 'Route complete' : 'Stop ' + (station + 1) + '/3 · ' +
-        Math.max(0, Math.round(target-position)) + ' m · Required braking distance ' + Math.round(speed*speed/4) + ' m') +
-        ' · Boarding ' + Math.min(2,dwell).toFixed(1) + '/2 s · Overspeeds ' + violations;
+      ctx.fillText('제한 ' + Math.round(limit*3.6),230,99);
+      hud.textContent = (ended && station === 3 ? '운행 완료' : '역 ' + (station + 1) + '/3 · ' +
+        Math.max(0, Math.round(target-position)) + 'm · 제동 거리 ' + Math.round(speed*speed/4) + 'm') +
+        ' · 승차 ' + Math.min(2,dwell).toFixed(1) + '/2초 · 과속 ' + violations;
     },
   };
 }
@@ -113,11 +113,12 @@ const manifests = [
   [{mass:13,kind:'general'},{mass:11,kind:'cold'},{mass:6,kind:'fragile'},{mass:9,kind:'cold'},{mass:5,kind:'fragile'},{mass:10,kind:'general'}],
 ];
 const arms = [-4,-2,-1,1,2,4];
+const kindName = {cold:'냉장',general:'일반',fragile:'파손주의'};
 const berths = ['fragile','cold','general','general','cold','fragile'];
 export function cargo(ctx, pressed, hud, finish) {
   let slots = Array(6).fill(null), round = 0, cursor = 0, moved = null, message = '', ended = false;
   return {
-    controls: [['ArrowLeft','Select left'],['Space','Load / swap'],['ArrowRight','Select right'],['ArrowUp','Inspect load']],
+    controls: [['ArrowLeft','왼쪽 칸'],['Space','적재·교환'],['ArrowRight','오른쪽 칸'],['ArrowUp','적재 검사']],
     tick() {
       const items = manifests[round];
       if (!ended) {
@@ -135,18 +136,18 @@ export function cargo(ctx, pressed, hud, finish) {
         if (pressed.has('ArrowUp')) {
           const torque = slots.reduce((sum,index,i)=>sum+(items[index]?.mass ?? 0)*arms[i],0);
           const invalid = slots.some((index,i)=>items[index]?.kind !== 'general' && items[index]?.kind !== berths[i]);
-          if (slots.includes(null)) message = 'Load all six containers.';
-          else if (invalid) message = 'Cold and fragile cargo need their designated bays.';
-          else if (Math.abs(torque) > 3) message = 'Balance the load to within ±3 tonne-metres.';
+          if (slots.includes(null)) message = '화물 여섯 개를 모두 실으세요.';
+          else if (invalid) message = '냉장·파손주의 화물은 지정 칸에 실으세요.';
+          else if (Math.abs(torque) > 3) message = '하중 모멘트를 ±3t·m 이내로 맞추세요.';
           else if (round === manifests.length - 1) {
             ended = true;
-            finish('All three manifests cleared.');
+            finish('화물 목록 세 건을 모두 처리했습니다!');
           } else {
             round++;
             slots = Array(6).fill(null);
             cursor = 0;
             moved = null;
-            message = 'Load approved. Next manifest ready.';
+            message = '검사 통과. 다음 화물 목록이 준비됐습니다.';
           }
         }
       }
@@ -157,34 +158,34 @@ export function cargo(ctx, pressed, hud, finish) {
       ctx.fillRect(44,140,812,235);
       ctx.font = 'bold 24px system-ui';
       ctx.fillStyle = '#eef5ed';
-      ctx.fillText('Manifest ' + (round+1) + ' / ' + manifests.length,50,65);
+      ctx.fillText('화물 목록 ' + (round+1) + ' / ' + manifests.length,50,65);
       const waiting = active.findIndex((_,i)=>!slots.includes(i));
       const next = active[waiting];
-      ctx.fillText(next ? 'Next cargo: ' + next.mass + ' t · ' + next.kind : 'All cargo on board',50,108);
+      ctx.fillText(next ? '다음 화물 · ' + next.mass + ' t · ' + kindName[next.kind] : '모든 화물을 실었습니다',50,108);
       for (let i=0;i<6;i++) {
         const x = 53 + i*134;
         ctx.fillStyle = i === moved ? '#8b693b' : i === cursor ? '#497c71' : '#344e59';
         ctx.fillRect(x,153,126,209);
         ctx.fillStyle = '#edf5f0';
         ctx.font = 'bold 19px system-ui';
-        ctx.fillText(berths[i],x+10,184);
-        ctx.fillText(arms[i] + ' m',x+10,343);
+        ctx.fillText(kindName[berths[i]],x+10,184);
+        ctx.fillText(arms[i] + 'm',x+10,343);
         if (slots[i] !== null) {
           const item = active[slots[i]];
           ctx.fillStyle = item.kind === 'cold' ? '#75d0e1' : item.kind === 'fragile' ? '#eeaa76' : '#a5caae';
           ctx.fillRect(x+10,205,106,102);
           ctx.fillStyle = '#172b31';
           ctx.fillText(item.mass+' t',x+19,245);
-          ctx.fillText(item.kind,x+19,275);
+          ctx.fillText(kindName[item.kind],x+19,275);
         }
       }
       const torque = slots.reduce((sum,index,i)=>sum+(active[index]?.mass ?? 0)*arms[i],0);
       ctx.fillStyle = '#eef5ed';
       ctx.font = 'bold 25px system-ui';
-      ctx.fillText('Load moment: ' + torque + ' t·m · Target ±3 t·m',50,424);
+      ctx.fillText('하중 모멘트 · ' + torque + 't·m · 목표 ±3t·m',50,424);
       ctx.font = '20px system-ui';
       ctx.fillText(message,50,465);
-      hud.textContent = 'Manifest ' + (round+1) + '/3 · Bay ' + (cursor+1) + ' · Load moment ' + torque + ' t·m' +
+      hud.textContent = '화물 목록 ' + (round+1) + '/3 · Bay ' + (cursor+1) + ' · 하중 모멘트 ' + torque + 't·m' +
         (message ? ' · ' + message : '');
     },
   };
