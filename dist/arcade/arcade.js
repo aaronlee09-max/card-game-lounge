@@ -1,3 +1,5 @@
+import {craftScene, driveScene} from './scenes.js';
+
 const canvas = document.querySelector('#field');
 const ctx = canvas.getContext('2d');
 const {width, height} = canvas;
@@ -51,15 +53,15 @@ function finish(message) {
 const rules = {
   rally: {
     title: 'Forest Rally',
-    instructions: 'Follow the dashed road through the numbered checkpoints. Gravel reduces grip off the road. Finish before time runs out.',
+    instructions: 'Follow the dashed road through the numbered checkpoints. Use the handbrake in tight corners. Leaving the course costs grip and speed. Finish before time runs out.',
     track: [[115, 400], [295, 405], [450, 285], [650, 325], [790, 175], [815, 76]],
-    surface: '#837363', field: '#29483a', grip: 7, seconds: 35,
+    grip: 7, seconds: 35,
   },
   ice: {
     title: 'Ice Circuit',
     instructions: 'Brake early and steer gently on the ice. Complete the checkpoint loop before time runs out.',
     track: [[185, 380], [380, 397], [660, 365], [755, 205], [590, 105], [315, 115], [185, 225], [185, 380]],
-    surface: '#779aa5', field: '#344956', grip: 1.45, seconds: 40,
+    grip: 1.45, seconds: 40,
   },
   parking: {
     title: 'Parking Garage',
@@ -104,10 +106,12 @@ function driving(id) {
     });
   }
   return {
-    controls: [['ArrowLeft', 'Steer left'], ['ArrowUp', 'Accelerate'], ['ArrowDown', parking ? 'Reverse / brake' : 'Brake'], ['ArrowRight', 'Steer right']],
+    controls: [['ArrowLeft', 'Steer left'], ['ArrowUp', 'Accelerate'], ['ArrowDown', parking ? 'Reverse / brake' : 'Brake'], ['ArrowRight', 'Steer right'],
+      ...(parking ? [] : [['Space', 'Handbrake']])],
     tick(dt) {
       const throttle = Number(held.has('ArrowUp'));
       const brake = Number(held.has('ArrowDown'));
+      const handbrake = !parking && held.has('Space');
       const steer = Number(held.has('ArrowRight')) - Number(held.has('ArrowLeft'));
       if (!ended && (started || throttle || brake)) {
         started = true;
@@ -115,8 +119,9 @@ function driving(id) {
         car.heading += steer * clamp(forward / 64, -1, 1) * dt * 2.4;
         const ax = Math.cos(car.heading), ay = Math.sin(car.heading);
         const side = -ay * car.vx + ax * car.vy;
-        const grip = parking ? 9 : onRoad() ? rule.grip : 3;
-        const drag = parking ? 1.7 : onRoad() ? .9 : 2.5;
+        const road = !parking && onRoad();
+        const grip = (parking ? 9 : road ? rule.grip : 3) * (handbrake ? .26 : 1);
+        const drag = (parking ? 1.7 : road ? .9 : 2.5) + (handbrake ? 2.2 : 0);
         const reverse = brake * (parking ? (forward > 12 ? 440 : 140) : Math.max(0, forward) * 5);
         const force = throttle * (parking ? 185 : 305) - reverse;
         const damping = Math.exp(-drag * dt);
@@ -145,55 +150,12 @@ function driving(id) {
           if (ended) finish(next === points.length ? 'Finished in ' + (rule.seconds - remaining).toFixed(1) + ' s.' : 'Time ran out.');
         }
       }
-      rect(rule.field ?? '#41494b', 0, 0, width, height);
-      if (parking) {
-        for (const x of [200, 340, 480, 600, 720]) {
-          ctx.strokeStyle = '#d5dcdb';
-          ctx.lineWidth = 3;
-          for (const y of [100, 280]) ctx.strokeRect(x - 42, y - 59, 84, 118);
-        }
-        rect('#407958', bay.x - 40, bay.y - 57, 80, 114);
-        for (const o of obstacles) drawVehicle(o.x, o.y, Math.PI / 2, '#a2aeb4');
-      } else {
-        ctx.lineJoin = 'round';
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        points.forEach(p => ctx.lineTo(p.x, p.y));
-        ctx.lineWidth = 106;
-        ctx.strokeStyle = '#d0bf9a';
-        ctx.stroke();
-        ctx.lineWidth = 98;
-        ctx.strokeStyle = rule.surface;
-        ctx.stroke();
-        ctx.lineWidth = 3;
-        ctx.strokeStyle = '#f3e6cc';
-        ctx.setLineDash([15, 15]);
-        ctx.stroke();
-        ctx.setLineDash([]);
-        if (points[next]) {
-          const p = points[next];
-          circle('#142e35', p.x, p.y, 20);
-          label(String(next), p.x - 7, p.y + 7);
-        }
-      }
-      drawVehicle(car.x, car.y, car.heading, '#f6be64');
+      driveScene(ctx, id, car, points, obstacles, bay, next, brake > 0 || handbrake);
       const speed = Math.round(Math.hypot(car.vx, car.vy) * .55);
       hud.textContent = speed + ' km/h · ' + (parking ? collisions + ' bumps' :
         Math.max(0, remaining).toFixed(1) + ' s · ' + (next - 1) + '/' + (points.length - 1) + ' checkpoints');
     },
   };
-}
-
-function drawVehicle(x, y, heading, color) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate(heading);
-  for (const a of [-15, 10]) for (const b of [-13, 8]) rect('#151b1d', a, b, 9, 5);
-  rect(color, -21, -10, 42, 20);
-  rect('#263c4a', -9, -7, 17, 14);
-  rect('#eff4da', 17, -7, 4, 4);
-  rect('#eff4da', 17, 3, 4, 4);
-  ctx.restore();
 }
 
 function navigation(id) {
@@ -231,35 +193,9 @@ function navigation(id) {
           finish('The craft hit an obstacle or left the course.');
         }
       }
-      rect(landing ? '#141b2c' : '#19475b', 0, 0, width, height);
-      if (landing) {
-        for (let i = 0; i < 52; i++) circle('#687584', i * 127 % width, i * 79 % 400, 1.4);
-        rect('#5a5864', 0, pad.y, width, 49);
-        rect('#83dfa1', pad.x - 74, pad.y, 148, 7);
-      } else {
-        for (let y = 38; y < height; y += 35) {
-          for (let x = 36; x < width; x += 65) rect('#2a6276', x + y % 4 * 11, y, 27, 2);
-        }
-        rect('#8d8370', 695, 0, 205, 101);
-        rect('#8d8370', 695, 244, 205, 28);
-        rect('#4b8d74', pad.x - 56, pad.y - 28, 112, 56);
-      }
-      ctx.save();
-      ctx.translate(craft.x, craft.y);
-      ctx.rotate(craft.angle - (landing ? Math.PI / 2 : 0));
-      ctx.beginPath();
-      ctx.moveTo(21, 0);
-      ctx.lineTo(4, 12);
-      ctx.lineTo(-16, 10);
-      ctx.lineTo(-16, -10);
-      ctx.lineTo(4, -12);
-      ctx.closePath();
-      ctx.fillStyle = '#f1eecc';
-      ctx.fill();
-      rect('#5286a0', 0, -5, 9, 10);
-      if (firing && !ended) rect('#fb9e49', thrust > 0 ? -28 : 21, -4, 12, 8);
-      ctx.restore();
-      hud.textContent = 'Fuel ' + Math.ceil(fuel) + '% · Speed ' + Math.round(Math.hypot(craft.vx, craft.vy));
+      craftScene(ctx, craft, pad, landing, firing && !ended ? thrust : 0);
+      hud.textContent = 'Fuel ' + Math.ceil(fuel) + '% · Speed ' + Math.round(Math.hypot(craft.vx, craft.vy)) +
+        (landing ? ' · Altitude ' + Math.max(0, Math.round(pad.y - 18 - craft.y)) : '');
     },
   };
 }
