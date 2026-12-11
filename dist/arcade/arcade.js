@@ -201,7 +201,7 @@ function navigation(id) {
         }
       }
       craftScene(ctx, craft, pad, landing, !ended && Math.abs(craft.power) > .08 ? craft.power : 0);
-      hud.textContent = '연료 ' + Math.ceil(craft.fuel) + '% · Speed ' + Math.round(Math.hypot(craft.vx, craft.vy)) +
+      hud.textContent = '연료 ' + Math.ceil(craft.fuel) + '% · 속도 ' + Math.round(Math.hypot(craft.vx, craft.vy)) +
         (landing ? ' · 고도 ' + Math.max(0, Math.round(pad.y - 18 - craft.y)) : '');
     },
   };

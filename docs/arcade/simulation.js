@@ -185,7 +185,7 @@ export function cargo(ctx, pressed, hud, finish) {
       ctx.fillText('하중 모멘트 · ' + torque + 't·m · 목표 ±3t·m',50,424);
       ctx.font = '20px system-ui';
       ctx.fillText(message,50,465);
-      hud.textContent = '화물 목록 ' + (round+1) + '/3 · Bay ' + (cursor+1) + ' · 하중 모멘트 ' + torque + 't·m' +
+      hud.textContent = '화물 목록 ' + (round+1) + '/3 · 칸 ' + (cursor+1) + ' · 하중 모멘트 ' + torque + 't·m' +
         (message ? ' · ' + message : '');
     },
   };
