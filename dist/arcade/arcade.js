@@ -1,4 +1,5 @@
 import {craftScene, driveScene} from './scenes.js';
+import {cargo, craftStep, driveStep, railway} from './simulation.js';
 
 const canvas = document.querySelector('#field');
 const ctx = canvas.getContext('2d');
@@ -65,6 +66,14 @@ function finish(message) {
   result.textContent = message + ' Press Restart to play again.';
 }
 const rules = {
+  rail: {
+    title: 'Regional Rail',
+    instructions: 'Drive through changing speed limits and stop within 17 metres of each platform marker. Hold still for two seconds so passengers can board.',
+  },
+  cargo: {
+    title: 'Cargo Balance',
+    instructions: 'Use Left and Right to select a bay. Space loads the next container or selects an occupied bay to swap. Up inspects. Keep cold and fragile cargo in designated bays and balance the load moment.',
+  },
   rally: {
     title: 'Forest Rally',
     instructions: 'Follow the dashed road through the numbered checkpoints. Use the handbrake in tight corners. Leaving the course costs grip and speed. Finish before time runs out.',
@@ -107,7 +116,7 @@ function driving(id) {
   const rule = rules[id];
   const parking = id === 'parking';
   const points = (rule.track ?? [[120, 402]]).map(([x, y]) => ({x, y}));
-  const car = {...points[0], heading: 0, vx: 0, vy: 0};
+  const car = {...points[0], heading: 0, vx: 0, vy: 0, steering: 0, gear: 1, slip: 0};
   const obstacles = [200, 340, 480, 720].flatMap(x => [{x, y: 100}, {x, y: 280}]);
   const bay = {x: 600, y: 100};
   let next = 1, remaining = rule.seconds, collisions = 0, ended = false, started = false, touching = false;
@@ -129,19 +138,8 @@ function driving(id) {
       const steer = Number(held.has('ArrowRight')) - Number(held.has('ArrowLeft'));
       if (!ended && (started || throttle || brake)) {
         started = true;
-        const forward = Math.cos(car.heading) * car.vx + Math.sin(car.heading) * car.vy;
-        car.heading += steer * clamp(forward / 64, -1, 1) * dt * 2.4;
-        const ax = Math.cos(car.heading), ay = Math.sin(car.heading);
-        const side = -ay * car.vx + ax * car.vy;
         const road = !parking && onRoad();
-        const grip = (parking ? 9 : road ? rule.grip : 3) * (handbrake ? .26 : 1);
-        const drag = (parking ? 1.7 : road ? .9 : 2.5) + (handbrake ? 2.2 : 0);
-        const reverse = brake * (parking ? (forward > 12 ? 440 : 140) : Math.max(0, forward) * 5);
-        const force = throttle * (parking ? 185 : 305) - reverse;
-        const damping = Math.exp(-drag * dt);
-        const sideCorrection = side * (1 - Math.exp(-grip * dt));
-        car.vx = (car.vx + (ax * force * dt + ay * sideCorrection)) * damping;
-        car.vy = (car.vy + (ay * force * dt - ax * sideCorrection)) * damping;
+        driveStep(car, {throttle, brake, steer, handbrake}, {parking, road, grip: rule.grip}, dt);
         const candidate = {x: car.x + car.vx * dt, y: car.y + car.vy * dt};
         if (candidate.x < 23 || candidate.x > width - 23 || candidate.y < 23 || candidate.y > height - 23 ||
             (parking && obstacles.some(o => Math.abs(o.x - candidate.x) < 39 && Math.abs(o.y - candidate.y) < 54))) {
@@ -167,7 +165,7 @@ function driving(id) {
       driveScene(ctx, id, car, points, obstacles, bay, next, brake > 0 || handbrake);
       const speed = Math.round(Math.hypot(car.vx, car.vy) * .55);
       hud.textContent = speed + ' km/h · ' + (parking ? collisions + ' bumps' :
-        Math.max(0, remaining).toFixed(1) + ' s · ' + (next - 1) + '/' + (points.length - 1) + ' checkpoints');
+        Math.max(0, remaining).toFixed(1) + ' s · ' + (next - 1) + '/' + (points.length - 1) + ' checkpoints · Gear ' + car.gear + ' · Slip ' + car.slip + '%');
     },
   };
 }
@@ -176,24 +174,16 @@ function navigation(id) {
   const landing = id === 'landing';
   const craft = landing ? {x: 248, y: 90, vx: 32, vy: 0, angle: 0} : {x: 135, y: 360, vx: 0, vy: 0, angle: 0};
   const pad = landing ? {x: 590, y: 471} : {x: 760, y: 175};
-  let fuel = 100, ended = false, started = false;
+  Object.assign(craft, {fuel: 100, spin: 0, power: 0});
+  let ended = false, started = false;
   return {
     controls: [['ArrowLeft', 'Rotate left'], ['ArrowUp', 'Thrust'], ['ArrowRight', 'Rotate right'], ...(landing ? [] : [['ArrowDown', 'Reverse thrust']])],
     tick(dt) {
       const steer = Number(held.has('ArrowRight')) - Number(held.has('ArrowLeft'));
       const thrust = Number(held.has('ArrowUp')) - Number(!landing && held.has('ArrowDown'));
-      const firing = thrust && fuel > 0;
       if (started || steer || thrust) started = true;
       if (started && !ended) {
-        craft.angle += steer * dt * 1.8;
-        const angle = craft.angle - (landing ? Math.PI / 2 : 0);
-        const power = firing ? thrust * (landing ? 142 : 100) : 0;
-        const drag = Math.exp((landing ? -.02 : -.65) * dt);
-        craft.vx = (craft.vx + (Math.cos(angle) * power + (landing ? 0 : 18)) * dt) * drag;
-        craft.vy = (craft.vy + (Math.sin(angle) * power + (landing ? 48 : 8)) * dt) * drag;
-        craft.x += craft.vx * dt;
-        craft.y += craft.vy * dt;
-        if (firing) fuel = Math.max(0, fuel - dt * 4);
+        craftStep(craft, steer, thrust, landing, dt);
         const slow = landing ? Math.abs(craft.vx) < 30 && Math.abs(craft.vy) < 45 : Math.hypot(craft.vx, craft.vy) < 32;
         if (landing && craft.y >= pad.y - 18) {
           ended = true;
@@ -207,8 +197,8 @@ function navigation(id) {
           finish('The craft hit an obstacle or left the course.');
         }
       }
-      craftScene(ctx, craft, pad, landing, firing && !ended ? thrust : 0);
-      hud.textContent = 'Fuel ' + Math.ceil(fuel) + '% · Speed ' + Math.round(Math.hypot(craft.vx, craft.vy)) +
+      craftScene(ctx, craft, pad, landing, !ended && Math.abs(craft.power) > .08 ? craft.power : 0);
+      hud.textContent = 'Fuel ' + Math.ceil(craft.fuel) + '% · Speed ' + Math.round(Math.hypot(craft.vx, craft.vy)) +
         (landing ? ' · Altitude ' + Math.max(0, Math.round(pad.y - 18 - craft.y)) : '');
     },
   };
@@ -384,7 +374,8 @@ function select() {
     if (link.hash === '#' + id) link.setAttribute('aria-current', 'true');
     else link.removeAttribute('aria-current');
   }
-  game = ['rally', 'ice', 'parking'].includes(id) ? driving(id) :
+  game = id === 'rail' ? railway(ctx, held, hud, finish) : id === 'cargo' ? cargo(ctx, pressed, hud, finish) :
+    ['rally', 'ice', 'parking'].includes(id) ? driving(id) :
     ['harbor', 'landing'].includes(id) ? navigation(id) : shooting(id);
   document.querySelector('#controls').replaceChildren(...game.controls.map(([code, name]) => {
     const button = document.createElement('button');
