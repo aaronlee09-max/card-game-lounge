@@ -1,4 +1,4 @@
-# 카드 게임 라운지
+# 게임 라운지
 
 서비스: https://webtronics.run.place/
 
@@ -35,3 +35,7 @@ node scripts/test.mjs
 ## 검수 범위
 
 게임 판정, 기존 온라인 회귀, Worker 다운로드, 오프라인 캐시 및 번역 키 검사는 자동 검사합니다. 브라우저에서 신규 게임 동작과 주요 언어를 검수했습니다. 실제 iPhone·iPad 기기에서의 설치와 터치 검수, 45개 언어 전체의 원어민 검수는 별도로 필요합니다.
+
+## 시뮬레이션 아케이드
+
+/arcade/에서 Forest Rally, Ice Circuit, Parking Garage, Harbor Pilot, Lunar Landing, Wind Court, Ramp Roll, Precision Pool을 플레이할 수 있습니다. 각 게임은 키보드와 터치 버튼을 지원하는 싱글 플레이 게임입니다.

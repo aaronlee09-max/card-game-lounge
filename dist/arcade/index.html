@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Simulation Arcade | Game Lounge</title>
+<link rel="stylesheet" href="/arcade/arcade.css">
+<script type="module" src="/arcade/arcade.js"></script>
+</head>
+<body>
+<main>
+<header><a href="/">Game Lounge</a><h1>Simulation Arcade</h1></header>
+<nav id="games" aria-label="Select a game"></nav>
+<section aria-labelledby="game-title">
+<div class="summary"><h2 id="game-title"></h2><button id="reset" type="button">Restart</button></div>
+<p id="instructions"></p>
+<canvas id="field" width="900" height="520" aria-label="Game playing field"></canvas>
+<div class="console"><p id="hud"></p><p id="result" role="status"></p></div>
+<div id="controls" aria-label="Game controls"></div>
+</section>
+</main>
+</body>
+</html>

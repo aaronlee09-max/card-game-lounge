@@ -1,7 +1,7 @@
 {
   "id": "/lounge",
-  "name": "카드 게임 라운지",
-  "short_name": "카드 라운지",
+  "name": "게임 라운지",
+  "short_name": "게임 라운지",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
