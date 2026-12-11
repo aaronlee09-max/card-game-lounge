@@ -144,9 +144,9 @@
 			<key>IsRemovable</key>
 			<false/>
 			<key>Label</key>
-			<string>카드 라운지</string>
+			<string>게임 라운지</string>
 			<key>PayloadDisplayName</key>
-			<string>카드 게임 라운지</string>
+			<string>게임 라운지</string>
 			<key>PayloadIdentifier</key>
 			<string>place.run.webtronics.lounge.webclip</string>
 			<key>PayloadType</key>
@@ -1333,7 +1333,7 @@
 	<key>PayloadDescription</key>
 	<string>라운지와 게임 10종, 총 11개 홈 화면 아이콘</string>
 	<key>PayloadDisplayName</key>
-	<string>카드 게임 라운지 · 전체 앱</string>
+	<string>게임 라운지 · 전체 앱</string>
 	<key>PayloadIdentifier</key>
 	<string>place.run.webtronics.cards.all</string>
 	<key>PayloadOrganization</key>

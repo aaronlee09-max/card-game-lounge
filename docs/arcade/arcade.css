@@ -1,0 +1,19 @@
+:root { color-scheme: dark; font: 100%/1.5 system-ui, sans-serif; background: #10191d; color: #edf6f4 }
+* { box-sizing: border-box }
+body { margin: 0 }
+main { width: min(100% - 2rem, 920px); margin: 2rem auto }
+header a { color: #8febd3; font-weight: 700 }
+h1 { margin: .25rem 0 1rem; font-size: clamp(2rem, 7vw, 3.4rem); line-height: 1 }
+h2, p { margin: 0 }
+nav, #controls { display: flex; gap: .5rem; flex-wrap: wrap; margin-block: 1rem }
+nav a, button { background: #223439; color: inherit; border: 1px solid #597278; border-radius: .55rem; font: inherit; padding: .55rem .8rem; min-height: 44px; text-decoration: none; cursor: pointer }
+nav a[aria-current], button:active { background: #8febd3; color: #10201b; border-color: #8febd3 }
+:focus-visible { outline: 3px solid #f6cc76; outline-offset: 3px }
+section { background: #182428; padding: clamp(.75rem, 3vw, 1.5rem); border-radius: 1rem }
+.summary, .console { display: flex; justify-content: space-between; align-items: center; gap: .5rem; flex-wrap: wrap }
+#instructions { margin-block: .5rem .8rem; color: #cbd9d6 }
+canvas { width: 100%; height: auto; display: block; border-radius: .6rem; background: #24383a }
+.console { margin-top: .5rem; min-height: 2.5rem; font-variant-numeric: tabular-nums }
+#result { color: #a5f3de }
+#controls { margin-bottom: 0; justify-content: center }
+#controls button { touch-action: none; min-width: 4rem }

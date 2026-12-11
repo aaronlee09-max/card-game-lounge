@@ -144,9 +144,9 @@
 			<key>IsRemovable</key>
 			<false/>
 			<key>Label</key>
-			<string>카드 라운지</string>
+			<string>게임 라운지</string>
 			<key>PayloadDisplayName</key>
-			<string>카드 게임 라운지</string>
+			<string>게임 라운지</string>
 			<key>PayloadIdentifier</key>
 			<string>place.run.webtronics.lounge.webclip</string>
 			<key>PayloadType</key>
@@ -160,9 +160,9 @@
 		</dict>
 	</array>
 	<key>PayloadDescription</key>
-	<string>카드 라운지, 달의 고리, 우노, 블랙잭의 홈 화면 아이콘 4개를 추가합니다.</string>
+	<string>게임 라운지, 달의 고리, 우노, 블랙잭의 홈 화면 아이콘 4개를 추가합니다.</string>
 	<key>PayloadDisplayName</key>
-	<string>카드 게임 라운지</string>
+	<string>게임 라운지</string>
 	<key>PayloadIdentifier</key>
 	<string>place.run.webtronics.lounge</string>
 	<key>PayloadOrganization</key>
