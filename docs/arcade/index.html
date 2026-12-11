@@ -12,9 +12,9 @@
 <header><a href="/">Game Lounge</a><h1>Simulation Arcade</h1></header>
 <nav id="games" aria-label="Select a game"></nav>
 <section aria-labelledby="game-title">
-<div class="summary"><h2 id="game-title"></h2><button id="reset" type="button">Restart</button></div>
-<p id="instructions"></p>
-<canvas id="field" width="900" height="520" aria-label="Game playing field"></canvas>
+<div class="summary"><h2 id="game-title"></h2><div class="actions"><button id="fullscreen" type="button" hidden>Full screen</button><button id="reset" type="button">Restart</button></div></div>
+<p id="instructions"></p><p id="display-status" role="status"></p>
+<canvas id="field" tabindex="-1" width="900" height="520" aria-label="Game playing field"></canvas>
 <div class="console"><p id="hud"></p><p id="result" role="status"></p></div>
 <div id="controls" aria-label="Game controls"></div>
 </section>

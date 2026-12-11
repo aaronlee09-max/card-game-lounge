@@ -3,6 +3,25 @@ const ctx = canvas.getContext('2d');
 const {width, height} = canvas;
 const hud = document.querySelector('#hud');
 const result = document.querySelector('#result');
+const stage = canvas.closest('section');
+const fullscreen = document.querySelector('#fullscreen');
+const displayStatus = document.querySelector('#display-status');
+if (document.fullscreenEnabled && stage.requestFullscreen) {
+  fullscreen.hidden = false;
+  fullscreen.addEventListener('click', async () => {
+    displayStatus.textContent = '';
+    try {
+      if (document.fullscreenElement === stage) await document.exitFullscreen();
+      else await stage.requestFullscreen();
+      canvas.focus();
+    } catch {
+      displayStatus.textContent = 'Full screen is unavailable in this window.';
+    }
+  });
+  document.addEventListener('fullscreenchange', () => {
+    fullscreen.textContent = document.fullscreenElement === stage ? 'Exit full screen' : 'Full screen';
+  });
+}
 const held = new Set();
 const pressed = new Set();
 function press(code) {
