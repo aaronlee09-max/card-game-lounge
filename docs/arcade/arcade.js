@@ -7,23 +7,37 @@ const hud = document.querySelector('#hud');
 const result = document.querySelector('#result');
 const stage = canvas.closest('section');
 const fullscreen = document.querySelector('#fullscreen');
-const displayStatus = document.querySelector('#display-status');
-if (document.fullscreenEnabled && stage.requestFullscreen) {
-  fullscreen.hidden = false;
-  fullscreen.addEventListener('click', async () => {
-    displayStatus.textContent = '';
-    try {
-      if (document.fullscreenElement === stage) await document.exitFullscreen();
-      else await stage.requestFullscreen();
-      canvas.focus();
-    } catch {
-      displayStatus.textContent = 'Full screen is unavailable in this window.';
-    }
-  });
-  document.addEventListener('fullscreenchange', () => {
-    fullscreen.textContent = document.fullscreenElement === stage ? 'Exit full screen' : 'Full screen';
-  });
+function setExpanded(expanded) {
+  stage.classList.toggle('expanded', expanded);
+  document.body.classList.toggle('arcade-expanded', expanded);
+  fullscreen.textContent = expanded || document.fullscreenElement === stage ? 'Exit full screen' : 'Full screen';
 }
+fullscreen.hidden = false;
+fullscreen.addEventListener('click', async () => {
+  if (stage.classList.contains('expanded')) {
+    setExpanded(false);
+    fullscreen.focus();
+  } else if (document.fullscreenElement === stage) {
+    await document.exitFullscreen();
+  } else {
+    try {
+      if (document.fullscreenEnabled && stage.requestFullscreen) await stage.requestFullscreen();
+      else setExpanded(true);
+    } catch {
+      setExpanded(true);
+    }
+    canvas.focus();
+  }
+});
+document.addEventListener('fullscreenchange', () => {
+  setExpanded(false);
+  if (document.fullscreenElement !== stage) fullscreen.focus();
+});
+addEventListener('keydown', event => {
+  if (event.key !== 'Escape' || !stage.classList.contains('expanded')) return;
+  setExpanded(false);
+  fullscreen.focus();
+});
 const held = new Set();
 const pressed = new Set();
 function press(code) {
@@ -403,8 +417,12 @@ for (const [id, rule] of Object.entries(rules)) {
   link.textContent = rule.title;
   document.querySelector('#games').append(link);
 }
-addEventListener('hashchange', select);
-document.querySelector('#reset').addEventListener('click', select);
+function selectAndFocus() {
+  select();
+  canvas.focus({preventScroll: true});
+}
+addEventListener('hashchange', selectAndFocus);
+document.querySelector('#reset').addEventListener('click', selectAndFocus);
 addEventListener('keydown', event => {
   if (!game.controls.some(([code]) => code === event.code) ||
       (event.code === 'Space' && event.target.closest('button, a'))) return;
