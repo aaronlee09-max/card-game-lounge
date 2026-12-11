@@ -1,7 +1,7 @@
 :root { color-scheme: dark; font: 100%/1.5 system-ui, sans-serif; background: #10191d; color: #edf6f4 }
 * { box-sizing: border-box }
 body { margin: 0 }
-main { width: min(100% - 2rem, 920px); margin: 2rem auto }
+main { width: min(100% - 2rem, 1600px); margin: 2rem auto }
 header a { color: #8febd3; font-weight: 700 }
 h1 { margin: .25rem 0 1rem; font-size: clamp(2rem, 7vw, 3.4rem); line-height: 1 }
 h2, p { margin: 0 }
@@ -12,8 +12,25 @@ nav a[aria-current], button:active { background: #8febd3; color: #10201b; border
 section { background: #182428; padding: clamp(.75rem, 3vw, 1.5rem); border-radius: 1rem }
 .summary, .console { display: flex; justify-content: space-between; align-items: center; gap: .5rem; flex-wrap: wrap }
 #instructions { margin-block: .5rem .8rem; color: #cbd9d6 }
-canvas { width: 100%; height: auto; display: block; border-radius: .6rem; background: #24383a }
+canvas { width: min(100%, calc(clamp(240px, 72dvh, 950px) * 900 / 520)); height: auto; margin-inline: auto; display: block; border-radius: .6rem; background: #24383a }
 .console { margin-top: .5rem; min-height: 2.5rem; font-variant-numeric: tabular-nums }
 #result { color: #a5f3de }
 #controls { margin-bottom: 0; justify-content: center }
 #controls button { touch-action: none; min-width: 4rem }
+
+.actions { display: flex; flex-wrap: wrap; gap: .5rem }
+#display-status:empty { display: none }
+section:fullscreen {
+  overflow: auto;
+  border-radius: 0;
+  display: flex;
+  flex-direction: column;
+}
+section:fullscreen canvas {
+  width: 100%;
+  height: 0;
+  min-height: 150px;
+  flex: 1 1 auto;
+  object-fit: contain;
+}
+section:fullscreen #controls { flex: 0 0 auto }
