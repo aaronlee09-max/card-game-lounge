@@ -1,5 +1,8 @@
 export const puzzleRules = {
   mines: {title:'지뢰 찾기', instructions:'칸을 열어 주변 지뢰 수를 확인하세요. 깃발 모드 또는 마우스 오른쪽 버튼으로 지뢰를 표시할 수 있습니다.'},
+  sums: {title:'합계 스도쿠', instructions:'각 행과 열에 1~4를 한 번씩 넣으세요. 같은 표시가 붙은 칸들의 합은 아래 단서와 같아야 합니다.'},
+  inequalities: {title:'부등호 숫자판', instructions:'각 행과 열에 1~4를 한 번씩 넣으세요. 아래 부등호 단서가 모두 맞아야 합니다.'},
+  towersight: {title:'빌딩 높이 추리', instructions:'각 행과 열에 높이 1~4를 한 번씩 넣으세요. 아래 단서는 해당 방향에서 보이는 건물 수입니다. 낮은 건물은 앞에 더 높은 건물이 있으면 가려집니다.'},
   sudoku: {title:'스도쿠', instructions:'가로줄, 세로줄, 3×3 구역에 1~9가 한 번씩 들어가도록 채우세요. 칸을 고른 뒤 숫자 버튼이나 키보드를 사용하세요.'},
   tiles: {title:'15 슬라이드 퍼즐', instructions:'빈칸에 붙은 타일을 움직여 왼쪽 위부터 1~15 순서대로 정렬하세요.'},
   lights: {title:'불 끄기 퍼즐', instructions:'칸을 누르면 그 칸과 상하좌우의 불이 바뀝니다. 모든 불을 끄세요.'},
@@ -92,6 +95,89 @@ function sudoku() {
     extras:()=>[...range(9).map(i=>[String(i+1),()=>digit(i+1)]),['지우기',()=>digit(0)]],
     cells:()=>board.map((n,i)=>cell(n||'', [missing.has(i)?'':'fixed',i===selected?'selected':'',clashes(i)?'danger':'',i%9%3===2?'block-right':'',Math.floor(i/9)%3===2?'block-bottom':''].join(' '),won||!missing.has(i))),
     status:()=>won?'스도쿠를 완성했습니다!':selected===-1?'빈칸을 선택하세요.':'선택한 칸에 숫자를 넣으세요.',
+  };
+}
+const mathWidth = 4;
+const mathSolution = [2,1,4,3,4,3,2,1,1,4,3,2,3,2,1,4];
+const sumGroups = [[0,1],[2,3,7],[4,8],[5,6,10],[9],[13],[11,15],[12],[14]];
+const inequalities = [[6,10],[7,11],[10,9],[14,13],[14,15]];
+const views = [[7,6,5,4],[14,10,6,2],[15,11,7,3]];
+const mathRows = ['가','나','다','라'];
+const coordinate = i => mathRows[Math.floor(i/4)] + (i%4+1);
+function visible(values) {
+  let highest = 0, count = 0;
+  for (const value of values) if (value > highest) {
+    highest = value;
+    count++;
+  }
+  return count;
+}
+function direction(indices) {
+  const [first, second] = indices;
+  if (Math.abs(first-second) === 1) {
+    return mathRows[Math.floor(first/4)] + '행 ' + (first > second ? '오른쪽' : '왼쪽');
+  }
+  return (first%4+1) + '열 ' + (first > second ? '아래쪽' : '위쪽');
+}
+export function mathClues(mode, reflect = false) {
+  const map = i => reflect ? i^3 : i;
+  if (mode === 'sums') return sumGroups.map((group, index) => {
+    const cells = group.map(map);
+    const total = group.reduce((sum,i) => sum + mathSolution[i], 0);
+    const letter = ['ㄱ','ㄴ','ㄷ','ㄹ','ㅁ','ㅂ','ㅅ','ㅇ','ㅈ'][index];
+    return {cells, letter, text:letter + ' 합계 ' + total, accepts(values) {
+      return cells.reduce((sum,i) => sum + values[i], 0) === total;
+    }};
+  });
+  if (mode === 'inequalities') return inequalities.map(pair => {
+    const [low, high] = pair.map(map);
+    return {cells:[low,high], text:coordinate(low) + ' < ' + coordinate(high), accepts: values => values[low] < values[high]};
+  });
+  return views.map(view => {
+    const cells = view.map(map);
+    const count = visible(view.map(i => mathSolution[i]));
+    return {cells, text:direction(cells) + '에서 ' + count + '개', accepts: values => visible(cells.map(i => values[i])) === count};
+  });
+}
+function mathPuzzle(mode) {
+  const board = Array(16).fill(0);
+  const clues = mathClues(mode, Math.random() < .5);
+  let selected = -1, won = false, checked = false;
+  function conflicts(i) {
+    const value = board[i];
+    return value && board.some((other,j) => i!==j && value===other &&
+      (Math.floor(i/4)===Math.floor(j/4) || i%4===j%4));
+  }
+  function digit(n) {
+    if (won || selected < 0) return;
+    board[selected] = n;
+    checked = false;
+  }
+  function check() {
+    if (!board.every(Boolean)) return;
+    checked = true;
+    won = !board.some((_,i) => conflicts(i)) && clues.every(clue => clue.accepts(board));
+  }
+  const digits = range(4).map(i => [String(i+1),()=>digit(i+1)]);
+  return {
+    width:mathWidth,
+    clues:clues.map(clue => clue.text),
+    activate(i) { if (!won) selected = i; },
+    key(key) {
+      if (/^[1-4]$/.test(key)) digit(Number(key));
+      else if (key==='Backspace' || key==='Delete') digit(0);
+      else return false;
+      return true;
+    },
+    extras:()=>[...digits,['지우기',()=>digit(0)],['정답 확인',check]],
+    cells:()=>board.map((n,i)=>{
+      const group = mode==='sums' ? clues.find(clue => clue.cells.includes(i))?.letter : '';
+      const note = group ? coordinate(i)+' · '+group : coordinate(i);
+      const broken = checked && clues.some(clue => clue.cells.includes(i) && !clue.accepts(board));
+      return {...cell(n || '·', (selected===i?'selected ':'')+(conflicts(i)||broken?'danger':''), won), note};
+    }),
+    status:()=>won?'모든 수학 단서를 만족했습니다!':checked?'빨간 숫자가 있는 칸의 규칙을 확인하세요.':
+      '입력한 칸 '+board.filter(Boolean).length+'/16 · 숫자를 채운 뒤 정답을 확인하세요.',
   };
 }
 function tiles() {
@@ -213,7 +299,12 @@ function reversi() {
     return (ended?outcome:(passed?'상대 차례 건너뜀 · ':'')+(player===1?'파랑':'노랑')+' 차례')+' · 파랑 '+a+' / 노랑 '+b;
   }};
 }
-const factories={mines,sudoku,tiles,lights,pegs,towers,four,reversi};
+const factories={
+  mines,sudoku,tiles,lights,pegs,towers,four,reversi,
+  sums:()=>mathPuzzle('sums'),
+  inequalities:()=>mathPuzzle('inequalities'),
+  towersight:()=>mathPuzzle('towersight'),
+};
 export function mountPuzzle(id, root, hud) {
   const puzzle=factories[id]();
   const board=document.createElement('div'), extras=document.createElement('div');
@@ -236,17 +327,24 @@ export function mountPuzzle(id, root, hud) {
     return button;
   });
   function render(){
-    puzzle.cells().forEach(({text,style,disabled},i)=>{
+    puzzle.cells().forEach(({text,style,disabled,note},i)=>{
       const button=buttons[i];
-      button.textContent=text;
+      button.textContent=note ? text + '\n' + note : text;
       button.className=style;
       button.disabled=disabled;
-      button.setAttribute('aria-label',Math.floor(i/puzzle.width)+1+'행 '+(i%puzzle.width+1)+'열 '+(text||'빈칸'));
+      button.setAttribute('aria-label',Math.floor(i/puzzle.width)+1+'행 '+(i%puzzle.width+1)+'열 '+(text||'빈칸')+(note?' · '+note:''));
     });
     (puzzle.extras?.()??[]).forEach(([text],i)=>{actions[i].textContent=text;});
     hud.textContent=puzzle.status();
   }
-  root.replaceChildren(board,extras);
+  const clueList = document.createElement('ul');
+  clueList.className = 'math-clues';
+  for (const clue of puzzle.clues ?? []) {
+    const item=document.createElement('li');
+    item.textContent=clue;
+    clueList.append(item);
+  }
+  root.replaceChildren(board,extras,clueList);
   render();
   return {controls:[],tick(){},key(key){if(puzzle.key?.(key)){render();return true;}return false;}};
 }

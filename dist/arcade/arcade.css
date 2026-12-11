@@ -57,3 +57,6 @@ section:fullscreen #controls, section.expanded #controls { flex: 0 0 auto }
 .puzzle-board .yellow { color: #ffda8b }
 .puzzle-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .375rem; margin-block: .5rem }
 .puzzle-actions:empty, #controls:empty { display: none }
+.math-clues { display: flex; flex-wrap: wrap; justify-content: center; gap: .375rem .9rem; padding: 0; list-style: none; color: #d1e7dd }
+.math-clues:empty { display: none }
+.puzzle-board .selected.danger { color: #831e12 }
